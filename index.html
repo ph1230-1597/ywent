@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ywent</title>
+<meta name="description" content="逐件拆解 XQ01-A 智能车，检查模块、引脚和物料，在三维赛场试跑自主推棋策略。">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Ywent">
+<meta property="og:description" content="三维拆解 XQ01-A 光电象棋对抗车，查阅器件与工程资料，试驾双车对抗。">
+</head>
+<body>
+<header>
+ <div class="brand"><span class="mark"><svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 1.5 37 11 20 20.5 3 11Z" fill="#28ccc6"/><path d="M3 15l15 8.5v15L3 30Z" fill="#098e92"/><path d="M22 23.5 37 15v7.5L22 31Z" fill="#0bb5b7"/><path d="m22 34.5 15-8.3V30l-15 8.5Z" fill="#163d51"/></svg></span>Ywent</div>
+ <nav aria-label="主导航"><button data-page="model" class="on"><i data-i="Box"></i>整车模型</button><button data-page="bom"><i data-i="ClipboardList"></i>物料清单</button><button data-page="race"><i data-i="Flag"></i>赛场仿真</button></nav>
+ <div class="headActions"><button id="help" aria-label="使用说明" title="使用说明"><i data-i="CircleHelp"></i></button><button id="docs" class="outline" aria-label="设计资料"><i data-i="BookOpen"></i><span>设计资料</span></button><button class="primary" id="share" aria-label="分享" title="分享"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="12" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>分享</span></button></div>
+</header>
+<main id="workspace" class="model">
+ <section id="stage" aria-label="整车交互三维模型">
+  <canvas id="viewport" aria-label="可旋转和缩放的三维视图，点击车身部件可查阅型号"></canvas>
+  <div id="waiting"><i data-i="Box"></i>正在装配三维模型</div>
+  <div id="modelHUD">
+   <div class="intro"><div class="eyebrow"><span></span>XQ01-A</div><h1>光电象棋对抗车</h1><div class="meta"><span>254 × 220 × 268 mm</span><em></em>约 1.73 kg</div></div>
+   <div id="viewTools" class="floater"><button data-do="in" title="放大" aria-label="放大"><i data-i="ZoomIn"></i></button><button data-do="out" title="缩小" aria-label="缩小"><i data-i="ZoomOut"></i></button><hr><button data-do="home" title="重置视角" aria-label="重置视角"><i data-i="RotateCcw"></i></button><button data-do="wide" title="展开视图" aria-label="展开视图"><i data-i="Maximize"></i></button></div>
+   <svg id="leaders"></svg><div id="labels"></div>
+   <div id="controls" class="floater">
+    <button data-do="assemble" class="active"><i data-i="Box"></i>装配</button><button data-do="explode"><i data-i="Layers"></i>爆炸图</button><hr><button data-do="tags" title="部件标注" aria-label="部件标注" class="tinted"><i data-i="Tag"></i></button><button data-do="spin" title="自动旋转" aria-label="自动旋转"><i data-i="Orbit"></i></button><button data-do="sight" title="光路演示" aria-label="光路演示"><i data-i="ScanEye"></i></button>
+   </div>
+   <div class="hints"><i data-i="Rotate3D"></i>拖动旋转 <b></b>滚轮缩放 <b></b>点击选件</div>
+   <div class="triad"><canvas id="axes" width="158" height="158" aria-label="空间坐标轴"></canvas></div>
+   <div id="sightInfo" hidden>下俯 43°　红点为激光理想落点</div>
+   <div id="hover" hidden></div>
+  </div>
+  <div id="raceHUD" hidden>
+   <div id="score" class="floater"><div class="team t0">甲队 <strong id="s0">0</strong></div><div class="clock"><span id="kind">常规赛</span><strong id="time">02:00</strong></div><div class="team t1"><strong id="s1">0</strong> 乙队</div></div>
+   <div id="views" class="floater"><button class="active" data-v="angle">全场</button><button data-v="top">俯视</button><button data-v="follow">跟车</button><button data-v="cam">车载</button></div>
+   <div id="raceBar" class="floater"><button id="run" class="primary"></button><button id="restart" title="重开本局" aria-label="重开本局"><i data-i="RotateCcw"></i></button><button id="shuffle" title="随机布棋" aria-label="随机布棋"><i data-i="Shuffle"></i></button><hr><button id="rate">1×</button><button id="track" title="路径与目标" aria-label="路径与目标" class="tinted"><i data-i="Crosshair"></i></button></div>
+   <div id="result" hidden></div><div id="puckTip" hidden></div>
+   <div class="pad" hidden><button data-dir="up" aria-label="前进"><i data-i="ChevronUp"></i></button><button data-dir="left" aria-label="左转"><i data-i="ChevronLeft"></i></button><button data-dir="down" aria-label="后退"><i data-i="ChevronDown"></i></button><button data-dir="right" aria-label="右转"><i data-i="ChevronRight"></i></button></div>
+  </div>
+ </section>
+ <aside id="rail">
+  <section id="browse">
+   <div class="railHead"><div class="row"><h2>部件浏览</h2><span class="counter">51 项</span></div><div class="search"><i data-i="Search"></i><input type="search" placeholder="搜索部件、型号、位号" id="partSearch" aria-label="搜索车载部件"></div></div>
+   <div id="partList"></div>
+   <button class="railFoot" data-page="bom"><i data-i="List"></i>查看完整物料清单 <i data-i="ChevronRight"></i></button>
+  </section>
+  <section id="detail" hidden></section>
+  <section id="match" hidden>
+   <h2>仿真控制</h2>
+   <h3>比赛模式</h3><div class="segs"><button data-mode="regular" class="active">常规 120 s</button><button data-mode="golden">金球 60 s</button></div>
+   <h3>甲队驾驶</h3><div class="segs"><button class="active" data-pilot="auto">自主对抗</button><button data-pilot="manual">手动试驾</button></div>
+   <p id="pilotHint">两车自主选棋、绕行和推送。乙队始终由程序控制。</p>
+   <section id="telemetry"></section>
+   <h3 class="logHead">赛况记录<span id="seed"></span></h3><div id="log"></div>
+   <div class="fact">场地 3 × 2 m，围挡高 300 mm。按己方棋子完整入区计分，金球赛先入者胜。</div>
+   <button id="math" class="outline"><i data-i="Info"></i>规则与仿真边界</button>
+  </section>
+ </aside>
+</main>
+<section id="bom" hidden>
+ <div class="sheet"><div class="row"><div><div class="eyebrow"><span></span>XQ01-A</div><h1>物料清单</h1></div><button id="csv" class="primary"><i data-i="Download"></i>导出 CSV</button></div>
+ <div class="totals"><div>物料种类<strong>55 <small>项</small></strong></div><div>装车估重<strong>1,730.69 <small>g</small></strong></div><div>装机估价<strong>¥3,424.60</strong></div><div>含备料预算<strong>¥3,732.20</strong></div></div>
+ <div class="filters"><div id="groups"></div><div class="search"><i data-i="Search"></i><input type="search" placeholder="名称、型号或立创编码" id="bomSearch" aria-label="搜索物料"></div></div>
+ <div class="tableWrap"><table><thead><tr><th>编号</th><th>物料</th><th>型号与规格</th><th>立创编码</th><th>装车</th><th>备料</th><th>估计单价</th><th>采购小计</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="row foot"><span id="shown"></span><span>按单车方案估算，价格及质量以实物为准</span></div></div>
+</section>
+<dialog id="modal"><div id="dialogBody"></div><button id="dismiss" aria-label="关闭"><i data-i="X"></i></button></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="icons.js"></script><script src="catalog.js"></script><script src="three.js"></script><script>window.boardURL="top.png";window.boardBackURL="bottom.png"</script>
+<script src="electronics.js"></script><script src="thumbnails.js"></script><script src="rover.js"></script><script src="arena-core.js"></script><script src="scene.js"></script><script src="race.js"></script><script src="ui.js"></script>
+</body></html>
