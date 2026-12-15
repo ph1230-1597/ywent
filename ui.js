@@ -3,7 +3,9 @@ const names={V04:'广角相机',V01:'视觉计算板',PCB:'主控制板',D04:'�
 const specs={V04:'Camera Module 3 Wide',V01:'Raspberry Pi 4B · 2 GB',PCB:'XQ01-A · Rev A',V07:'Picotronic DI650-1-5',D01:'Pololu 4864 · 12 V',D04:'Ø65 × 24 mm',P01:'3S · 11.1 V · 2200 mAh',D06:'Cytron MDD3A',P05:'双常闭 · 自锁式',M03:'196 × 20 mm'}
 const shortlist=['V04','V01','PCB','D01','D04','V07','D06','P01','M03','P05'],grpIcons={'视觉与光电':'Camera','控制板':'CircuitBoard','驱动与行走':'Settings','供电与操作':'Zap','结构与防护':'Layers','赛前器材':'Wrench'},grps=Object.keys(grpIcons)
 const refs=XQRefNotes
-const imatch=(p,q)=>[p.id,p.group,p.model,p.name,p.code,p.sku,...p.refs,...p.refs.map(r=>refs[r]?.name||'')].join(' ').toLowerCase().includes(q.trim().toLowerCase())
+const exactIndex=new Map()
+for(const p of XQParts)for(const k of [p.id,...p.refs,p.code])if(k)exactIndex.set(k.toLowerCase(),p.id)
+const imatch=(p,q)=>exactIndex.has(q.trim().toLowerCase())?p.id===exactIndex.get(q.trim().toLowerCase()):[p.id,p.group,p.model,p.name,p.code,p.sku,...p.refs,...p.refs.map(r=>refs[r]?.name||'')].join(' ').toLowerCase().includes(q.trim().toLowerCase())||purchaseMatch(p,q)
 let filter='全部',listMode=false,expanded=new Set(['视觉与光电']),shown=[],lastPage='model',selectedFrom='model'
 function shortRow(p,q){
  let ref=p.refs.find(r=>r.toLowerCase()===q.trim().toLowerCase())||''
@@ -42,6 +44,7 @@ function detailHTML(p,r,modal=false){
  (p.group==='控制板'?'<button class="outline" id="boardView">'+icon('CircuitBoard')+(boardOnly?'返回整车位置':'查看主板总成')+'</button>':'')+
  (p.code?'<div class="row"><span>立创编码　<b>'+p.code+'</b></span><button data-copy="'+p.code+'" aria-label="复制立创编码" class="copy">'+icon('Copy')+'</button></div>':'')+
  (rr.length>1?'<h3>器件位号</h3><div class="refButtons">'+rr.map(x=>'<button data-ref="'+x+'" class="'+(x===r?'sel':'')+'">'+x+'</button>').join('')+'</div>':'')+
+ buyPanel(p)+
  '<div class="detailNote"><strong>装配提示</strong>'+(act?.note||p.note)+'</div>'+
  (pins?'<h3>引脚网络</h3><table class="pinout"><thead><tr><th>针脚</th><th>名称</th><th>网络</th></tr></thead><tbody>'+pins.map(v=>'<tr><td>'+v.num+'</td><td>'+v.name+'</td><td>'+(v.net||'悬空')+'</td></tr>').join('')+'</tbody></table>':'')+
  (p.url?'<a class="ext" href="'+p.url+'" target="_blank" rel="noopener noreferrer">'+icon('ExternalLink')+'查看资料</a>':'')
@@ -98,19 +101,23 @@ function controls(action){
  syncTools()
 }
 $$('[data-do]').forEach(b=>b.onclick=()=>controls(b.dataset.do))
+$('#sourcing').innerHTML=buyBar()
+wireBuyBar(drawBom,dialog)
 function drawBom(){
  let query=$('#bomSearch').value
- shown=XQParts.filter(p=>(filter==='全部'||p.group===filter)&&imatch(p,query))
+ shown=XQParts.filter(p=>(filter==='全部'||p.group===filter)&&imatch(p,query)&&purchaseFilter(p,$('#buyFilter').value))
  $('#groups').innerHTML=['全部',...grps].map(g=>'<button class="'+(g===filter?'sel':'')+'">'+g+'</button>').join('')
  $$('#groups button').forEach(b=>b.onclick=()=>{filter=b.textContent;drawBom()})
- $('#rows').innerHTML=shown.map(p=>'<tr tabindex="0" data-row="'+p.id+'"><td>'+p.id+'</td><td>'+p.name+'</td><td>'+p.model+'</td><td>'+(p.code||'—')+'</td><td>'+p.qty+' '+p.unit+'</td><td>'+p.spare+'</td><td>'+money(p.price)+'</td><td>'+money((p.spare+p.qty)*p.price)+'</td></tr>').join('')||'<tr><td colspan=8 class="empty">没有符合条件的物料</td></tr>'
+ $('#extOnly').setAttribute('aria-pressed',$('#buyFilter').value==='external')
+ $('#rows').innerHTML=shown.map(p=>'<tr tabindex="0" data-row="'+p.id+'"><td>'+p.id+'</td><td>'+p.name+'<span class="mobileSpec">'+p.model+' · '+(p.qty+p.spare)+p.unit+' · '+money((p.qty+p.spare)*p.price)+'</span></td><td>'+buyAction(p)+'</td><td>'+p.model+'</td><td>'+(p.code||'—')+'</td><td>'+p.qty+' '+p.unit+'</td><td>'+p.spare+'</td><td>'+money(p.price)+'</td><td>'+money((p.spare+p.qty)*p.price)+'</td></tr>').join('')||'<tr><td colspan=9 class="empty">没有符合条件的物料</td></tr>'
  $('#shown').textContent='当前 '+shown.length+' 项　含备料 '+money(shown.reduce((s,p)=>s+(p.qty+p.spare)*p.price,0))
- $$('[data-row]').forEach(r=>{r.onclick=()=>select(r.dataset.row,by(r.dataset.row).refs.find(k=>k.toLowerCase()===query.trim().toLowerCase())||'','bom');r.onkeydown=e=>{if(e.key==='Enter')r.click()}})
+ $$('[data-row]').forEach(r=>{r.onclick=()=>select(r.dataset.row,by(r.dataset.row).refs.find(k=>k.toLowerCase()===query.trim().toLowerCase())||'','bom');r.onkeydown=e=>{if(e.key==='Enter'&&e.target===r)r.click()}})
+ $$('[data-purchase]').forEach(b=>b.onclick=e=>{e.stopPropagation();dialog(buyPanel(by(b.dataset.purchase),true))})
  $('.tableWrap').scrollTop=0
 }
 $('#bomSearch').oninput=drawBom
 $('#csv').onclick=()=>{
- let xs=[['编号','分组','名称','规格','立创编码','单位','装车','备料','预算单价','采购小计','装配提示','资料'],...shown.map(p=>[p.id,p.group,p.name,p.model,p.code,p.unit,p.qty,p.spare,p.price,((p.qty+p.spare)*p.price).toFixed(2),p.note,p.url])]
+ let xs=[['编号','分组','名称','规格','立创编码','单位','装车','备料','预算单价','采购小计','装配提示','资料','计划数量','采购方式','搜词','首选渠道','首选链接','采购建议','验收条件','淘宝搜索','京东搜索','拼多多搜索','其他渠道1','其他渠道2','其他渠道3','其他渠道4'],...shown.map(p=>[p.id,p.group,p.name,p.model,p.code,p.unit,p.qty,p.spare,p.price,((p.qty+p.spare)*p.price).toFixed(2),p.note,p.url,...buyCSV(p)])]
  let src=xs.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',src],{type:'text/csv;charset=utf-8;'}));a.download='XQ01-A_'+filter+'物料.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
@@ -129,11 +136,11 @@ function navigate(to){
 $$('[data-page]').forEach(b=>b.onclick=()=>{if(b.dataset.page==='model'&&page==='model')controls('home');else navigate(b.dataset.page)})
 function dialog(html){if(run){run=false;syncMatch()}$('#dialogBody').innerHTML=html;$('#modal').showModal();$('#modal').scrollTop=0}
 $('#dismiss').onclick=()=>$('#modal').close();$('#modal').onclick=e=>{if(e.target.id==='modal'&&!e.target.firstElementChild.contains(e.target))$('#modal').close()}
-document.addEventListener('click',async e=>{let el=e.target.closest('[data-copy]');if(el)try{await navigator.clipboard.writeText(el.dataset.copy);let prevHTML=el.innerHTML;el.innerHTML=icon('Check')+(el.closest('.shareBox')?'已复制':'');setTimeout(()=>el.innerHTML=prevHTML,1700)}catch{window.prompt('请复制',el.dataset.copy)}})
-$('#docs').onclick=()=>dialog('<h2>设计资料</h2><p>模型依据 XQ01-A 首版工程搭建。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="XQ01-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
+document.addEventListener('click',async e=>{let el=e.target.closest('[data-copy]');if(el)try{await navigator.clipboard.writeText(el.dataset.copy);let prevHTML=el.innerHTML;el.innerHTML=icon('Check')+(el.closest('.shareBox,.procure')?'已复制':'');setTimeout(()=>el.innerHTML=prevHTML,1700)}catch{window.prompt('请复制',el.dataset.copy)}})
+$('#docs').onclick=()=>dialog('<h2>设计资料</h2><p>模型依据 XQ01-A 首版工程搭建。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="XQ01-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<a href="#bom=1" id="buyDocs" class="doc">'+icon('ClipboardList')+'采购渠道与商品链接<span>55 项</span>'+icon('ChevronRight')+'</a><h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
 function rules(){dialog('<h2>规则与仿真边界</h2><p>场地内净尺寸 3000 × 2000 mm。中间 600 mm 方区随机摆放 32 枚直径 67 mm 的棋子。两端球门为 400 × 600 mm。</p><p>甲方计红字，乙方计白字。棋子整体进入本方球门、未压线且接地才有效。被推出的棋子随时扣回。帅将 10 分，车 5 分，马炮 3 分，相象仕士 2 分，兵卒 1 分。</p><p>常规赛计时 120 秒，同分重摆进入 60 秒金球赛，先完成有效进球者获胜。如果仍未分出胜负，比较整车质量。两车同重则再赛。</p><p>本模型使用固定步长、差速运动、平面碰撞与摩擦，围挡透明显示。自主策略直接读取全局位置，不模拟相机误差、遮挡识别、叠棋、电机温升或裁判处罚。车载画面仅示意视野，试驾只供离线练习。</p>')}
 $('#math').onclick=rules
-$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看这台车</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。物料清单可筛选和导出，赛前器材不装在车上。</p><h3>模拟比赛</h3><p>选择「赛场仿真」，点击「开始比赛」。可以换视角、重开相同局面、随机布棋，也可以用键盘或屏幕按键试驾甲车。</p>')
+$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看这台车</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。在物料清单中点击采购按钮，可看商品页、备选件、定制建议和询价文字。物料清单可按采购渠道筛选和导出，赛前器材不装在车上。</p><h3>模拟比赛</h3><p>选择「赛场仿真」，点击「开始比赛」。可以换视角、重开相同局面、随机布棋，也可以用键盘或屏幕按键试驾甲车。</p>')
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').open){if(space.classList.contains('wide'))wide(false);else if(chosen)closeDetail()}})
 new ResizeObserver(()=>resize()).observe(stg);drawList();resize();home(true);syncTools();requestAnimationFrame(renderFrame)
 
@@ -150,7 +157,7 @@ function sharePanel(){
  dialog('<div class="shareBox"><h2>分享 Ywent</h2><p>扫码打开整车展示、物料清单和赛场仿真。</p><img width="190" height="190" src="'+window.demoQR+'" alt="Ywent网页二维码">'+
  '<a class="ext" download="Ywent_二维码.png" href="'+window.demoQR+'">'+icon('Download')+'保存二维码</a><button class="primary" data-copy="'+base+'">'+icon('Copy')+'复制展示链接</button>'+
  (context?'<button class="outline" data-copy="'+base+context+'">'+icon('Copy')+title+'</button>':'')+
- '<small>任何拿到链接的人都能查看整车、试驾和下载全部设计资料。</small><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">查看竞赛通知 '+icon('ExternalLink')+'</a></div>')
+ '<small>任何拿到链接的人都能查看整车、采购渠道、试驾和下载全部设计资料。</small><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">查看竞赛通知 '+icon('ExternalLink')+'</a></div>')
 }
 $('#share').onclick=sharePanel
 function jumpToView(){
@@ -169,3 +176,5 @@ function jumpToView(){
 }
 window.addEventListener('hashchange',jumpToView)
 jumpToView()
+
+document.addEventListener('click',e=>{if(e.target.closest('#buyDocs')){e.preventDefault();$('#modal').close();navigate('bom')}})

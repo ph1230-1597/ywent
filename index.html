@@ -59,14 +59,14 @@
  </aside>
 </main>
 <section id="bom" hidden>
- <div class="sheet"><div class="row"><div><div class="eyebrow"><span></span>XQ01-A</div><h1>物料清单</h1></div><button id="csv" class="primary"><i data-i="Download"></i>导出 CSV</button></div>
+ <div class="sheet"><div class="row"><div><div class="eyebrow"><span></span>XQ01-A</div><h1>物料与采购</h1></div><button id="csv" class="primary"><i data-i="Download"></i>导出含链接 CSV</button></div>
  <div class="totals"><div>物料种类<strong>55 <small>项</small></strong></div><div>装车估重<strong>1,730.69 <small>g</small></strong></div><div>装机估价<strong>¥3,424.60</strong></div><div>含备料预算<strong>¥3,732.20</strong></div></div>
- <div class="filters"><div id="groups"></div><div class="search"><i data-i="Search"></i><input type="search" placeholder="名称、型号或立创编码" id="bomSearch" aria-label="搜索物料"></div></div>
- <div class="tableWrap"><table><thead><tr><th>编号</th><th>物料</th><th>型号与规格</th><th>立创编码</th><th>装车</th><th>备料</th><th>估计单价</th><th>采购小计</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="filters"><div id="groups"></div><div class="search"><i data-i="Search"></i><input type="search" placeholder="名称、订货号、店铺或位号" id="bomSearch" aria-label="搜索物料"></div></div>
+ <div id="sourcing"></div><div class="buyTip">点击采购按钮查看商品、替代条件与询价方式。点击物料名称查看模型。金额为原设计预算，不含新增改装及运费。</div><div class="tableWrap"><table><thead><tr><th>编号</th><th>物料</th><th>采购渠道</th><th>型号与规格</th><th>立创编码</th><th>装车</th><th>备料</th><th>估计单价</th><th>采购小计</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="row foot"><span id="shown"></span><span>按单车方案估算，价格及质量以实物为准</span></div></div>
 </section>
 <dialog id="modal"><div id="dialogBody"></div><button id="dismiss" aria-label="关闭"><i data-i="X"></i></button></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="icons.js"></script><script src="catalog.js"></script><script src="three.js"></script><script>window.boardURL="top.png";window.boardBackURL="bottom.png"</script>
-<script src="electronics.js"></script><script src="thumbnails.js"></script><script src="rover.js"></script><script src="arena-core.js"></script><script src="scene.js"></script><script src="race.js"></script><script src="ui.js"></script>
+<script src="electronics.js"></script><script src="thumbnails.js"></script><script src="rover.js"></script><script src="arena-core.js"></script><script src="scene.js"></script><script src="race.js"></script><script src="purchase.js"></script><script src="ui.js"></script>
 </body></html>
